@@ -12,12 +12,12 @@ TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 
 # CoinDCX endpoints
-REST_BASE_URL = "https://api.coindcx.com"
-FUTURES_BASE_URL = "https://api.coindcx.com"
+REST_BASE_URL = "https://public.coindcx.com"
+FUTURES_BASE_URL = "https://api.coindcx.com/exchange/v1/derivatives/futures"
 WS_URL = "wss://stream.coindcx.com"
 
 # Trading parameters
-SYMBOL = os.getenv("SYMBOL", "BTCUSDT")
+SYMBOL = os.getenv("SYMBOL", "B-BTC_USDT")
 LEVERAGE = int(os.getenv("LEVERAGE", "5"))
 RISK_PER_TRADE = float(os.getenv("RISK_PER_TRADE", "1.0"))       # % of balance
 TAKE_PROFIT_PCT = float(os.getenv("TAKE_PROFIT_PCT", "1.5"))

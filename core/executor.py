@@ -16,33 +16,36 @@ log = get_logger("executor")
 BASE = config.FUTURES_BASE_URL
 
 
-def _sign(payload: dict) -> dict:
+def _sign(payload: dict) -> tuple[str, dict]:
+    """Returns (json_body_string, headers). Use data=body in requests — NOT json=payload."""
     body = json.dumps(payload, separators=(",", ":"))
     signature = hmac.new(
-        config.API_SECRET.encode("utf-8"),
+        config.API_SECRET.strip().encode("utf-8"),
         body.encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()
-    return {
+    headers = {
         "Content-Type": "application/json",
-        "X-AUTH-APIKEY": config.API_KEY,
+        "X-AUTH-APIKEY": config.API_KEY.strip(),
         "X-AUTH-SIGNATURE": signature,
     }
+    return body, headers
 
 
 def get_balance() -> float:
-    payload = {"timestamp": int(time.time() * 1000)}
+    payload = {"timestamp": int(round(time.time() * 1000))}
     try:
+        body, headers = _sign(payload)
         resp = requests.post(
-            f"{BASE}/exchange/v1/users/balances",
-            json=payload,
-            headers=_sign(payload),
+            f"{BASE}/positions",
+            data=body,
+            headers=headers,
             timeout=10,
         )
         data = resp.json()
-        for asset in data:
-            if asset.get("currency") == "USDT":
-                return float(asset.get("balance", 0))
+        # Sum locked_order_margin across all USDT positions as available futures balance
+        total = sum(float(p.get("locked_user_margin", 0)) for p in data if p.get("margin_currency_short_name") == "USDT")
+        return total
     except Exception as e:
         log.error(f"Failed to fetch balance: {e}")
     return 0.0
@@ -66,10 +69,11 @@ def place_order(
         payload["price_per_unit"] = price
 
     try:
+        body, headers = _sign(payload)
         resp = requests.post(
-            f"{BASE}/exchange/v1/orders/create",
-            json=payload,
-            headers=_sign(payload),
+            f"{BASE}/orders/create",
+            data=body,
+            headers=headers,
             timeout=10,
         )
         result = resp.json()
@@ -85,10 +89,11 @@ def place_order(
 def cancel_order(order_id: str) -> dict:
     payload = {"id": order_id, "timestamp": int(time.time() * 1000)}
     try:
+        body, headers = _sign(payload)
         resp = requests.delete(
-            f"{BASE}/exchange/v1/orders/cancel",
-            json=payload,
-            headers=_sign(payload),
+            f"{BASE}/orders/cancel",
+            data=body,
+            headers=headers,
             timeout=10,
         )
         return resp.json()
